@@ -1,7 +1,10 @@
 "use client";
 
+import { motion } from "motion/react";
+
 import { Section } from "@/components/section";
 
+import { listItem, listStagger } from "./motion-variants";
 import { sectionsByKey, type SectionKey } from "./sections";
 
 const REFERENCE_KEYS: SectionKey[] = [
@@ -27,47 +30,59 @@ export function SplitLayout() {
         <div className="border-b px-4 py-2.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
           Low frequency use
         </div>
-        <div className="flex flex-col gap-3 px-4 pt-4 pb-16">
+        <motion.div
+          variants={listStagger}
+          initial="hidden"
+          animate="show"
+          className="flex flex-col gap-3 px-4 pt-4 pb-16"
+        >
           {REFERENCE_KEYS.map((k) => {
             const s = sectionsByKey[k];
             return (
-              <Section
-                key={s.key}
-                title={s.title}
-                icon={s.icon}
-                info={s.info}
-                actions={s.actions}
-                defaultOpen={s.defaultOpen ?? k === "task"}
-                className="bg-muted"
-              >
-                {s.body}
-              </Section>
+              <motion.div key={s.key} variants={listItem}>
+                <Section
+                  title={s.title}
+                  icon={s.icon}
+                  info={s.info}
+                  actions={s.actions}
+                  defaultOpen={s.defaultOpen ?? k === "task"}
+                  className="bg-muted"
+                >
+                  {s.body}
+                </Section>
+              </motion.div>
             );
           })}
-        </div>
+        </motion.div>
       </aside>
       <div className="flex flex-1 flex-col overflow-y-auto">
         <div className="border-b bg-background px-4 py-2.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
           High frequency use
         </div>
-        <div className="flex flex-col gap-3 px-4 pt-4 pb-16">
+        <motion.div
+          variants={listStagger}
+          initial="hidden"
+          animate="show"
+          className="flex flex-col gap-3 px-4 pt-4 pb-16"
+        >
           {AUTHORING_KEYS.map((k) => {
             const s = sectionsByKey[k];
             return (
-              <Section
-                key={s.key}
-                title={s.title}
-                icon={s.icon}
-                info={s.info}
-                actions={s.actions}
-                defaultOpen={s.defaultOpen}
-                className="bg-muted"
-              >
-                {s.body}
-              </Section>
+              <motion.div key={s.key} variants={listItem}>
+                <Section
+                  title={s.title}
+                  icon={s.icon}
+                  info={s.info}
+                  actions={s.actions}
+                  defaultOpen={s.defaultOpen}
+                  className="bg-muted"
+                >
+                  {s.body}
+                </Section>
+              </motion.div>
             );
           })}
-        </div>
+        </motion.div>
       </div>
     </div>
   );

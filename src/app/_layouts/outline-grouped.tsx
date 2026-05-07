@@ -6,6 +6,7 @@ import * as React from "react";
 import { Section } from "@/components/section";
 import { cn } from "@/lib/utils";
 
+import { listItem, listStagger } from "./motion-variants";
 import { phaseGroups } from "./phase-groups";
 import { sectionsByKey } from "./sections";
 
@@ -17,11 +18,17 @@ export function OutlineGroupedLayout() {
   return (
     <div className="flex flex-1 overflow-hidden bg-background">
       <aside className="hidden w-56 shrink-0 flex-col overflow-y-auto border-r px-3 pt-3 pb-6 lg:flex">
-        <nav className="flex flex-col gap-0.5">
+        <motion.nav
+          variants={listStagger}
+          initial="hidden"
+          animate="show"
+          className="flex flex-col gap-0.5"
+        >
           {phaseGroups.map((g) => {
             const isActive = activeId === g.id;
             return (
-              <button
+              <motion.button
+                variants={listItem}
                 key={g.id}
                 type="button"
                 onClick={() => setActiveId(g.id)}
@@ -49,10 +56,10 @@ export function OutlineGroupedLayout() {
                   {g.icon}
                 </span>
                 <span className="relative truncate">{g.label}</span>
-              </button>
+              </motion.button>
             );
           })}
-        </nav>
+        </motion.nav>
       </aside>
       <div className="flex-1 overflow-y-auto px-4 pt-3 pb-16">
         <AnimatePresence mode="wait" initial={false}>
@@ -67,23 +74,29 @@ export function OutlineGroupedLayout() {
             <h2 className="text-xl font-medium tracking-tight">
               {active.label}
             </h2>
-            <div className="flex flex-col gap-4">
+            <motion.div
+              variants={listStagger}
+              initial="hidden"
+              animate="show"
+              className="flex flex-col gap-4"
+            >
               {active.sections.map((k) => {
                 const s = sectionsByKey[k];
                 return (
-                  <Section
-                    key={s.key}
-                    title={s.title}
-                    icon={s.icon}
-                    info={s.info}
-                    actions={s.actions}
-                    defaultOpen={true}
-                  >
-                    {s.body}
-                  </Section>
+                  <motion.div key={s.key} variants={listItem}>
+                    <Section
+                      title={s.title}
+                      icon={s.icon}
+                      info={s.info}
+                      actions={s.actions}
+                      defaultOpen={true}
+                    >
+                      {s.body}
+                    </Section>
+                  </motion.div>
                 );
               })}
-            </div>
+            </motion.div>
           </motion.div>
         </AnimatePresence>
       </div>

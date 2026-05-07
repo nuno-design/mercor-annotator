@@ -1,10 +1,12 @@
 "use client";
 
+import { motion } from "motion/react";
 import * as React from "react";
 
 import { Section } from "@/components/section";
 import { cn } from "@/lib/utils";
 
+import { listItem, listStagger } from "./motion-variants";
 import { sections, sectionsByKey } from "./sections";
 
 export function IdeLayout() {
@@ -40,11 +42,17 @@ export function IdeLayout() {
     <div className="flex flex-1 overflow-hidden bg-background">
       {/* Left: section nav rail */}
       <aside className="hidden w-56 shrink-0 flex-col overflow-y-auto border-r px-3 pt-3 pb-6 lg:flex">
-        <nav className="flex flex-col gap-0.5">
+        <motion.nav
+          variants={listStagger}
+          initial="hidden"
+          animate="show"
+          className="flex flex-col gap-0.5"
+        >
           {sections.map((s) => {
             const isActive = activeKey === s.key;
             return (
-              <a
+              <motion.a
+                variants={listItem}
                 key={s.key}
                 href={`#ide-section-${s.key}`}
                 className={cn(
@@ -52,24 +60,30 @@ export function IdeLayout() {
                   isActive
                     ? "bg-indigo-50 font-medium text-primary"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                  "[&>span:first-child>svg]:size-3.5",
-                  isActive && "[&>span:first-child>svg]:text-primary"
+                  "[&_svg]:size-3.5",
+                  isActive && "[&_svg]:text-primary"
                 )}
               >
                 <span className="flex shrink-0 items-center">{s.icon}</span>
                 <span className="truncate">{s.title}</span>
-              </a>
+              </motion.a>
             );
           })}
-        </nav>
+        </motion.nav>
       </aside>
 
       {/* Center: work surface */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 pt-5 pb-16">
-        <div className="mx-auto flex w-full max-w-[760px] flex-col gap-4">
+        <motion.div
+          variants={listStagger}
+          initial="hidden"
+          animate="show"
+          className="mx-auto flex w-full max-w-[760px] flex-col gap-4"
+        >
           {sections.map((s) => (
-            <div
+            <motion.div
               key={s.key}
+              variants={listItem}
               id={`ide-section-${s.key}`}
               className="scroll-mt-4"
             >
@@ -82,9 +96,9 @@ export function IdeLayout() {
               >
                 {s.body}
               </Section>
-            </div>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       </div>
 
       {/* Right: history reference */}

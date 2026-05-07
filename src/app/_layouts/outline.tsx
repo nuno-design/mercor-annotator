@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
+import { listItem, listStagger } from "./motion-variants";
 import { sections } from "./sections";
 
 export function OutlineLayout() {
@@ -20,11 +21,17 @@ export function OutlineLayout() {
   return (
     <div className="flex flex-1 overflow-hidden bg-background">
       <aside className="hidden w-56 shrink-0 flex-col overflow-y-auto border-r px-3 pt-3 pb-6 lg:flex">
-        <nav className="flex flex-col gap-0.5">
+        <motion.nav
+          variants={listStagger}
+          initial="hidden"
+          animate="show"
+          className="flex flex-col gap-0.5"
+        >
           {sections.map((s) => {
             const isActive = activeKey === s.key;
             return (
-              <button
+              <motion.button
+                variants={listItem}
                 key={s.key}
                 type="button"
                 onClick={() => setActiveKey(s.key)}
@@ -52,10 +59,10 @@ export function OutlineLayout() {
                   {s.icon}
                 </span>
                 <span className="relative truncate">{s.title}</span>
-              </button>
+              </motion.button>
             );
           })}
-        </nav>
+        </motion.nav>
       </aside>
       <div className="flex-1 overflow-y-auto px-4 pt-3 pb-16">
         <AnimatePresence mode="wait" initial={false}>

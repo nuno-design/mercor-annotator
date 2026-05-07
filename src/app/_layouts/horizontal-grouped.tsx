@@ -6,6 +6,7 @@ import * as React from "react";
 import { Section } from "@/components/section";
 import { cn } from "@/lib/utils";
 
+import { listItem, listStagger } from "./motion-variants";
 import { phaseGroups } from "./phase-groups";
 import { sectionsByKey } from "./sections";
 
@@ -65,23 +66,29 @@ export function HorizontalGroupedLayout() {
             <h2 className="text-xl font-medium tracking-tight">
               {active.label}
             </h2>
-            <div className="flex flex-col gap-4">
+            <motion.div
+              variants={listStagger}
+              initial="hidden"
+              animate="show"
+              className="flex flex-col gap-4"
+            >
               {active.sections.map((k) => {
                 const s = sectionsByKey[k];
                 return (
-                  <Section
-                    key={s.key}
-                    title={s.title}
-                    icon={s.icon}
-                    info={s.info}
-                    actions={s.actions}
-                    defaultOpen={true}
-                  >
-                    {s.body}
-                  </Section>
+                  <motion.div key={s.key} variants={listItem}>
+                    <Section
+                      title={s.title}
+                      icon={s.icon}
+                      info={s.info}
+                      actions={s.actions}
+                      defaultOpen={true}
+                    >
+                      {s.body}
+                    </Section>
+                  </motion.div>
                 );
               })}
-            </div>
+            </motion.div>
           </motion.div>
         </AnimatePresence>
       </div>

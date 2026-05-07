@@ -84,7 +84,7 @@ export function Section({
           ) : null}
           <motion.span
             animate={{ rotate: open ? 180 : 0 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.36, ease: [0.32, 0.72, 0, 1] }}
             className="flex"
           >
             <ChevronDown className="size-4 text-muted-foreground" />
@@ -98,7 +98,10 @@ export function Section({
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            transition={{
+              height: { duration: 0.4, ease: [0.32, 0.72, 0, 1] },
+              opacity: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
+            }}
             style={{ overflow: "hidden" }}
           >
             <div className="p-4">{children}</div>
