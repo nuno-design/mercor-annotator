@@ -9,10 +9,40 @@ import { cn } from "@/lib/utils";
 import { listItem, listStagger } from "./motion-variants";
 import { sections, sectionsByKey } from "./sections";
 
+const LEFT_MIN = 180;
+const LEFT_MAX = 360;
+const RIGHT_MIN = 240;
+const RIGHT_MAX = 480;
+
 export function IdeLayout() {
   const [activeKey, setActiveKey] = React.useState<string>(sections[0].key);
+  const [leftWidth, setLeftWidth] = React.useState(224);
+  const [rightWidth, setRightWidth] = React.useState(300);
+  const [draggingSide, setDraggingSide] = React.useState<"left" | "right" | null>(null);
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const suppressUntilRef = React.useRef(0);
+
+  const onResizerDown = (side: "left" | "right") => (e: React.MouseEvent) => {
+    e.preventDefault();
+    setDraggingSide(side);
+    const startX = e.clientX;
+    const startWidth = side === "left" ? leftWidth : rightWidth;
+    const onMove = (m: MouseEvent) => {
+      const delta = m.clientX - startX;
+      if (side === "left") {
+        setLeftWidth(Math.min(LEFT_MAX, Math.max(LEFT_MIN, startWidth + delta)));
+      } else {
+        setRightWidth(Math.min(RIGHT_MAX, Math.max(RIGHT_MIN, startWidth - delta)));
+      }
+    };
+    const onUp = () => {
+      setDraggingSide(null);
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
 
   React.useEffect(() => {
     const root = scrollRef.current;
@@ -54,9 +84,15 @@ export function IdeLayout() {
   const historyRef = sectionsByKey["history"];
 
   return (
-    <div className="flex flex-1 overflow-hidden bg-background">
+    <div
+      className="flex flex-1 overflow-hidden bg-background"
+      style={draggingSide ? { cursor: "col-resize", userSelect: "none" } : undefined}
+    >
       {/* Left: document outline */}
-      <aside className="hidden w-56 shrink-0 flex-col overflow-y-auto border-r px-5 pt-5 pb-6 lg:flex">
+      <aside
+        style={{ width: leftWidth }}
+        className="hidden shrink-0 flex-col overflow-y-auto px-5 pt-5 pb-6 lg:flex"
+      >
         <div className="mb-2 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
           Sections
         </div>
@@ -107,6 +143,21 @@ export function IdeLayout() {
         </motion.nav>
       </aside>
 
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        onMouseDown={onResizerDown("left")}
+        className="group relative hidden w-px shrink-0 cursor-col-resize bg-border lg:block"
+      >
+        <div className="absolute inset-y-0 -left-1 -right-1 transition-colors group-hover:bg-primary/10" />
+        <div
+          className={cn(
+            "absolute inset-y-0 left-0 w-px transition-colors",
+            draggingSide === "left" ? "bg-primary" : "group-hover:bg-primary"
+          )}
+        />
+      </div>
+
       {/* Center: work surface */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 pt-5 pb-[70vh]">
         <motion.div
@@ -136,8 +187,26 @@ export function IdeLayout() {
         </motion.div>
       </div>
 
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        onMouseDown={onResizerDown("right")}
+        className="group relative hidden w-px shrink-0 cursor-col-resize bg-border xl:block"
+      >
+        <div className="absolute inset-y-0 -left-1 -right-1 transition-colors group-hover:bg-primary/10" />
+        <div
+          className={cn(
+            "absolute inset-y-0 left-0 w-px transition-colors",
+            draggingSide === "right" ? "bg-primary" : "group-hover:bg-primary"
+          )}
+        />
+      </div>
+
       {/* Right: history reference */}
-      <aside className="hidden w-[300px] shrink-0 flex-col overflow-y-auto border-l xl:flex">
+      <aside
+        style={{ width: rightWidth }}
+        className="hidden shrink-0 flex-col overflow-y-auto xl:flex"
+      >
         <div className="border-b px-4 py-2.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
           History
         </div>
