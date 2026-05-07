@@ -52,8 +52,8 @@ function Button({
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   const trackSun = variant === "default"
-  const handleMouseMove = React.useCallback(
-    (e: React.MouseEvent<HTMLButtonElement>) => {
+  const handleMouseMove = React.useCallback<NonNullable<ButtonPrimitive.Props["onMouseMove"]>>(
+    (e) => {
       if (trackSun) {
         const rect = e.currentTarget.getBoundingClientRect()
         const ratio = (e.clientX - rect.left) / rect.width
@@ -64,8 +64,8 @@ function Button({
     },
     [trackSun, onMouseMove]
   )
-  const handleMouseLeave = React.useCallback(
-    (e: React.MouseEvent<HTMLButtonElement>) => {
+  const handleMouseLeave = React.useCallback<NonNullable<ButtonPrimitive.Props["onMouseLeave"]>>(
+    (e) => {
       if (trackSun) {
         e.currentTarget.style.setProperty("--sun-tx", "0px")
       }
