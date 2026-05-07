@@ -18,11 +18,17 @@ export function HorizontalGroupedLayout() {
   return (
     <div className="flex flex-1 flex-col overflow-hidden bg-background">
       <div className="border-b bg-background">
-        <nav className="flex items-center gap-1 overflow-x-auto">
+        <motion.nav
+          variants={listStagger}
+          initial="hidden"
+          animate="show"
+          className="flex items-center gap-1 overflow-x-auto"
+        >
           {phaseGroups.map((g) => {
             const isActive = activeId === g.id;
             return (
-              <button
+              <motion.button
+                variants={listItem}
                 key={g.id}
                 type="button"
                 onClick={() => setActiveId(g.id)}
@@ -48,10 +54,10 @@ export function HorizontalGroupedLayout() {
                     }}
                   />
                 ) : null}
-              </button>
+              </motion.button>
             );
           })}
-        </nav>
+        </motion.nav>
       </div>
       <div className="flex-1 overflow-y-auto px-4 pt-3 pb-16">
         <AnimatePresence mode="wait" initial={false}>
@@ -70,7 +76,7 @@ export function HorizontalGroupedLayout() {
               variants={listStagger}
               initial="hidden"
               animate="show"
-              className="flex flex-col gap-4"
+              className="flex flex-col gap-3"
             >
               {active.sections.map((k) => {
                 const s = sectionsByKey[k];

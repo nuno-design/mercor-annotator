@@ -12,42 +12,61 @@ import { sections, sectionsByKey } from "./sections";
 export function IdeLayout() {
   const [activeKey, setActiveKey] = React.useState<string>(sections[0].key);
   const scrollRef = React.useRef<HTMLDivElement>(null);
+  const suppressUntilRef = React.useRef(0);
 
   React.useEffect(() => {
     const root = scrollRef.current;
     if (!root) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort(
-            (a, b) => a.boundingClientRect.top - b.boundingClientRect.top
-          );
-        if (visible[0]) {
-          setActiveKey(visible[0].target.id.replace("ide-section-", ""));
+
+    const update = () => {
+      if (Date.now() < suppressUntilRef.current) return;
+
+      const atBottom =
+        root.scrollTop + root.clientHeight >= root.scrollHeight - 2;
+      if (atBottom) {
+        setActiveKey(sections[sections.length - 1].key);
+        return;
+      }
+      if (root.scrollTop <= 2) {
+        setActiveKey(sections[0].key);
+        return;
+      }
+
+      const triggerY = root.getBoundingClientRect().top + 80;
+      let current = sections[0].key;
+      for (const s of sections) {
+        const el = document.getElementById(`ide-section-${s.key}`);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= triggerY) {
+          current = s.key;
+        } else {
+          break;
         }
-      },
-      { root, rootMargin: "-15% 0px -70% 0px", threshold: 0 }
-    );
-    sections.forEach((s) => {
-      const el = document.getElementById(`ide-section-${s.key}`);
-      if (el) observer.observe(el);
-    });
-    return () => observer.disconnect();
+      }
+      setActiveKey(current);
+    };
+
+    update();
+    root.addEventListener("scroll", update, { passive: true });
+    return () => root.removeEventListener("scroll", update);
   }, []);
 
   const historyRef = sectionsByKey["history"];
 
   return (
     <div className="flex flex-1 overflow-hidden bg-background">
-      {/* Left: section nav rail */}
-      <aside className="hidden w-56 shrink-0 flex-col overflow-y-auto border-r px-3 pt-3 pb-6 lg:flex">
+      {/* Left: document outline */}
+      <aside className="hidden w-56 shrink-0 flex-col overflow-y-auto border-r px-5 pt-5 pb-6 lg:flex">
+        <div className="mb-2 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+          Sections
+        </div>
         <motion.nav
           variants={listStagger}
           initial="hidden"
           animate="show"
-          className="flex flex-col gap-0.5"
+          className="relative flex flex-col gap-0.5"
         >
+          <div className="absolute inset-y-1 left-0 w-[1.5px] bg-border" />
           {sections.map((s) => {
             const isActive = activeKey === s.key;
             return (
@@ -55,17 +74,33 @@ export function IdeLayout() {
                 variants={listItem}
                 key={s.key}
                 href={`#ide-section-${s.key}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  const el = document.getElementById(`ide-section-${s.key}`);
+                  if (!el) return;
+                  suppressUntilRef.current = Date.now() + 800;
+                  setActiveKey(s.key);
+                  el.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
                 className={cn(
-                  "group flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors",
+                  "relative block py-1.5 pl-3 text-[13px] leading-tight transition-colors",
                   isActive
-                    ? "bg-indigo-50 font-medium text-primary"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                  "[&_svg]:size-3.5",
-                  isActive && "[&_svg]:text-primary"
+                    ? "font-medium text-primary"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <span className="flex shrink-0 items-center">{s.icon}</span>
-                <span className="truncate">{s.title}</span>
+                {isActive ? (
+                  <motion.span
+                    layoutId="ide-nav-rail"
+                    className="absolute inset-y-1 left-0 w-[1.5px] bg-primary"
+                    transition={{
+                      type: "spring",
+                      stiffness: 500,
+                      damping: 38,
+                    }}
+                  />
+                ) : null}
+                <span className="block truncate">{s.title}</span>
               </motion.a>
             );
           })}
@@ -73,12 +108,12 @@ export function IdeLayout() {
       </aside>
 
       {/* Center: work surface */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 pt-5 pb-16">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 pt-5 pb-[70vh]">
         <motion.div
           variants={listStagger}
           initial="hidden"
           animate="show"
-          className="mx-auto flex w-full max-w-[760px] flex-col gap-4"
+          className="mx-auto flex w-full max-w-[760px] flex-col gap-3"
         >
           {sections.map((s) => (
             <motion.div

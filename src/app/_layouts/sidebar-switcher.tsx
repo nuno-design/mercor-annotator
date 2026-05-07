@@ -34,7 +34,7 @@ export function AnnotatorDesignSwitcher() {
               type="button"
               className="flex h-7 cursor-pointer items-center justify-between gap-2 rounded-md border bg-background px-2.5 text-xs font-medium shadow-xs hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
-              <span className="truncate">{active.label}</span>
+              <span className="truncate">({active.letter}) {active.label}</span>
               <ChevronDown className="size-3 shrink-0 text-muted-foreground/70" />
             </button>
           }
@@ -49,6 +49,7 @@ export function AnnotatorDesignSwitcher() {
             Annotator Form Design
           </div>
           <DropdownMenuSeparator />
+          <div className="flex flex-col gap-0.5">
           {layoutOptions.map((opt) => {
             const isCurrent = opt.key === current;
             return (
@@ -62,11 +63,11 @@ export function AnnotatorDesignSwitcher() {
                   />
                 }
                 className={cn(
-                  "flex w-full items-center gap-2 px-2 py-1.5 text-xs",
+                  "flex w-full items-center gap-1 px-2 py-1.5 text-xs",
                   isCurrent && "bg-indigo-50 text-primary focus:bg-indigo-50 focus:text-primary"
                 )}
               >
-                <span className="font-medium">{opt.label}</span>
+                <span className="font-medium">({opt.letter}) {opt.label}</span>
                 {isCurrent ? (
                   <Check
                     className="ml-auto size-3.5 text-primary"
@@ -76,6 +77,7 @@ export function AnnotatorDesignSwitcher() {
               </DropdownMenuItem>
             );
           })}
+          </div>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

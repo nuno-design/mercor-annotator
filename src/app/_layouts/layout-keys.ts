@@ -47,13 +47,13 @@ export const layoutOptions: {
   {
     key: "split",
     letter: "F",
-    label: "2 Column",
+    label: "Two Columns",
     description: "Pinned context, focused authoring",
   },
   {
     key: "ide",
     letter: "G",
-    label: "3 Column",
+    label: "Three Columns",
     description: "Nav · work · pinned reference",
   },
   {

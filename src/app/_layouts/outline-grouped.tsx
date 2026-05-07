@@ -78,7 +78,7 @@ export function OutlineGroupedLayout() {
               variants={listStagger}
               initial="hidden"
               animate="show"
-              className="flex flex-col gap-4"
+              className="flex flex-col gap-3"
             >
               {active.sections.map((k) => {
                 const s = sectionsByKey[k];

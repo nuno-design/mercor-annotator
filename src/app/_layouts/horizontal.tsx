@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
+import { listItem, listStagger } from "./motion-variants";
 import { sections } from "./sections";
 
 export function HorizontalLayout() {
@@ -20,11 +21,17 @@ export function HorizontalLayout() {
   return (
     <div className="flex flex-1 flex-col overflow-hidden bg-background">
       <div className="border-b bg-background">
-        <nav className="flex items-center gap-1 overflow-x-auto">
+        <motion.nav
+          variants={listStagger}
+          initial="hidden"
+          animate="show"
+          className="flex items-center gap-1 overflow-x-auto"
+        >
           {sections.map((s) => {
             const isActive = activeKey === s.key;
             return (
-              <button
+              <motion.button
+                variants={listItem}
                 key={s.key}
                 type="button"
                 onClick={() => setActiveKey(s.key)}
@@ -50,10 +57,10 @@ export function HorizontalLayout() {
                     }}
                   />
                 ) : null}
-              </button>
+              </motion.button>
             );
           })}
-        </nav>
+        </motion.nav>
       </div>
       <div className="flex-1 overflow-y-auto px-4 pt-3 pb-16">
         <AnimatePresence mode="wait" initial={false}>
