@@ -42,7 +42,7 @@ export function HorizontalLayout() {
                 {isActive ? (
                   <motion.span
                     layoutId="horizontal-tab-underline"
-                    className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-primary"
+                    className="absolute inset-x-2 bottom-0 h-[1.5px] rounded-full bg-primary"
                     transition={{
                       type: "spring",
                       stiffness: 500,

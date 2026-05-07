@@ -33,8 +33,8 @@ export function OutlineLayout() {
                   isActive
                     ? "font-medium text-primary"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                  "[&>span:nth-child(2)>svg]:size-3.5",
-                  isActive && "[&>span:nth-child(2)>svg]:text-primary"
+                  "[&_svg]:size-3.5",
+                  isActive && "[&_svg]:text-primary"
                 )}
               >
                 {isActive ? (

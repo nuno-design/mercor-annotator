@@ -75,13 +75,13 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
           <div className="flex min-w-0 items-center gap-2">
             <Avatar className="shadow-sm">
               <AvatarFallback className="bg-background text-xs font-medium">
-                N
+                M
               </AvatarFallback>
             </Avatar>
             <div className="flex min-w-0 flex-col leading-tight">
-              <span className="truncate text-sm font-medium">Nuno</span>
+              <span className="truncate text-sm font-medium">Manan</span>
               <span className="truncate text-xs text-muted-foreground">
-                nuno@mercor.com
+                manan@mercor.com
               </span>
             </div>
           </div>
