@@ -93,7 +93,7 @@ export function IdeLayout() {
         style={{ width: leftWidth }}
         className="hidden shrink-0 flex-col overflow-y-auto px-5 pt-5 pb-6 lg:flex"
       >
-        <div className="mb-2 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+        <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
           Sections
         </div>
         <motion.nav
@@ -207,7 +207,7 @@ export function IdeLayout() {
         style={{ width: rightWidth }}
         className="hidden shrink-0 flex-col overflow-y-auto xl:flex"
       >
-        <div className="border-b px-4 py-2.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+        <div className="border-b px-4 py-2.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
           History
         </div>
         <div className="flex flex-1 flex-col px-3 py-4">{historyRef.body}</div>

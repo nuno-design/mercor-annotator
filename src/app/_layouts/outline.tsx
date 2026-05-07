@@ -36,7 +36,7 @@ export function OutlineLayout() {
                 type="button"
                 onClick={() => setActiveKey(s.key)}
                 className={cn(
-                  "group relative flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors",
+                  "group relative flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors",
                   isActive
                     ? "font-medium text-primary"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -76,7 +76,7 @@ export function OutlineLayout() {
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
-                <h2 className="text-xl font-medium tracking-tight">
+                <h2 className="text-xl font-medium">
                   {active.title}
                 </h2>
                 {active.info ? (

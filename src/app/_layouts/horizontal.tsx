@@ -36,7 +36,7 @@ export function HorizontalLayout() {
                 type="button"
                 onClick={() => setActiveKey(s.key)}
                 className={cn(
-                  "relative flex shrink-0 items-center gap-2 px-3 py-3 text-xs transition-colors",
+                  "relative flex shrink-0 cursor-pointer items-center gap-2 px-3 py-3 text-xs transition-colors",
                   isActive
                     ? "font-medium text-primary"
                     : "text-muted-foreground hover:text-foreground",
@@ -74,7 +74,7 @@ export function HorizontalLayout() {
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
-                <h2 className="text-xl font-medium tracking-tight">
+                <h2 className="text-xl font-medium">
                   {active.title}
                 </h2>
                 {active.info ? (

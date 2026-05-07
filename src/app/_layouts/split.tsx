@@ -63,7 +63,7 @@ export function SplitLayout() {
         style={{ width: leftWidth }}
         className="flex shrink-0 flex-col overflow-y-auto border-r"
       >
-        <div className="border-b px-4 py-2.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+        <div className="border-b px-4 py-2.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
           Low frequency use
         </div>
         <motion.div
@@ -105,7 +105,7 @@ export function SplitLayout() {
         />
       </div>
       <div className="flex flex-1 flex-col overflow-y-auto">
-        <div className="border-b bg-background px-4 py-2.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+        <div className="border-b bg-background px-4 py-2.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
           High frequency use
         </div>
         <motion.div

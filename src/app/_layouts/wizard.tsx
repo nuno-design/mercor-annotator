@@ -34,7 +34,7 @@ export function WizardLayout() {
               className="flex flex-col gap-6"
             >
               <header className="flex flex-col gap-1.5">
-                <h2 className="text-xl font-medium tracking-tight">
+                <h2 className="text-xl font-medium">
                   {step.label}
                 </h2>
               </header>
@@ -93,7 +93,7 @@ export function WizardLayout() {
                   aria-selected={isActive}
                   aria-label={g.label}
                   onClick={() => goTo(i)}
-                  className="group relative flex h-3 items-center justify-center"
+                  className="group relative flex h-3 cursor-pointer items-center justify-center"
                 >
                   <motion.span
                     animate={{

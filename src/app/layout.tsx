@@ -26,7 +26,7 @@ export default function RootLayout({
       lang="en"
       className={`${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="h-svh overflow-hidden">
+      <body className="h-svh overflow-hidden" suppressHydrationWarning>
         <TooltipProvider>
           <SidebarProvider className="h-svh">{children}</SidebarProvider>
         </TooltipProvider>

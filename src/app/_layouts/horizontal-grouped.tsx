@@ -33,7 +33,7 @@ export function HorizontalGroupedLayout() {
                 type="button"
                 onClick={() => setActiveId(g.id)}
                 className={cn(
-                  "relative flex shrink-0 items-center gap-2 px-3 py-3 text-xs transition-colors",
+                  "relative flex shrink-0 cursor-pointer items-center gap-2 px-3 py-3 text-xs transition-colors",
                   isActive
                     ? "font-medium text-primary"
                     : "text-muted-foreground hover:text-foreground",
@@ -69,7 +69,7 @@ export function HorizontalGroupedLayout() {
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             className="flex w-full flex-col gap-4"
           >
-            <h2 className="text-xl font-medium tracking-tight">
+            <h2 className="text-xl font-medium">
               {active.label}
             </h2>
             <motion.div

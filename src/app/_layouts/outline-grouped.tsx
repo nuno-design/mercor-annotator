@@ -33,7 +33,7 @@ export function OutlineGroupedLayout() {
                 type="button"
                 onClick={() => setActiveId(g.id)}
                 className={cn(
-                  "group relative flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors",
+                  "group relative flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors",
                   isActive
                     ? "font-medium text-primary"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -71,7 +71,7 @@ export function OutlineGroupedLayout() {
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             className="flex w-full flex-col gap-4"
           >
-            <h2 className="text-xl font-medium tracking-tight">
+            <h2 className="text-xl font-medium">
               {active.label}
             </h2>
             <motion.div
