@@ -27,10 +27,12 @@ export function ModulePalette({
   modules,
   width,
   onAdd,
+  flat = false,
 }: {
   modules: ModuleDef[];
   width: number;
   onAdd: (module: ModuleDef) => void;
+  flat?: boolean;
 }) {
   const [query, setQuery] = React.useState("");
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -55,18 +57,25 @@ export function ModulePalette({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const groups = React.useMemo(() => {
-    const filtered = query
-      ? modules.filter((m) =>
-          m.name.toLowerCase().includes(query.toLowerCase())
-        )
-      : modules;
-    return sectionOrder.map(({ kind, label }) => ({
-      kind,
-      label,
-      items: filtered.filter((m) => m.kind === kind),
-    }));
-  }, [modules, query]);
+  const filteredModules = React.useMemo(
+    () =>
+      query
+        ? modules.filter((m) =>
+            m.name.toLowerCase().includes(query.toLowerCase())
+          )
+        : modules,
+    [modules, query]
+  );
+
+  const groups = React.useMemo(
+    () =>
+      sectionOrder.map(({ kind, label }) => ({
+        kind,
+        label,
+        items: filteredModules.filter((m) => m.kind === kind),
+      })),
+    [filteredModules]
+  );
 
   return (
     <aside
@@ -105,6 +114,41 @@ export function ModulePalette({
       <div className="flex-1 overflow-y-auto">
         {(() => {
           const searching = query.trim().length > 0;
+          if (flat) {
+            if (filteredModules.length === 0) {
+              return (
+                <div className="flex flex-col items-center gap-1 px-3 pt-6 pb-4 text-center">
+                  <p className="text-xs font-medium text-foreground">
+                    No modules found
+                  </p>
+                  {searching ? (
+                    <p className="text-[11px] leading-snug text-muted-foreground">
+                      Nothing matches “{query}”.
+                    </p>
+                  ) : null}
+                </div>
+              );
+            }
+            return (
+              <SortableContext
+                items={filteredModules.map((m) => `palette-${m.id}`)}
+                strategy={verticalListSortingStrategy}
+              >
+                <motion.div
+                  variants={listStagger}
+                  initial="hidden"
+                  animate="show"
+                  className="flex flex-col gap-1.5 px-3 pb-3"
+                >
+                  {filteredModules.map((m) => (
+                    <motion.div key={m.id} variants={listItem}>
+                      <SortablePaletteCard module={m} onAdd={onAdd} />
+                    </motion.div>
+                  ))}
+                </motion.div>
+              </SortableContext>
+            );
+          }
           const visibleGroups = searching
             ? groups.filter((g) => g.items.length > 0)
             : groups;
@@ -127,6 +171,7 @@ export function ModulePalette({
                 label={group.label}
                 items={group.items}
                 onAdd={onAdd}
+                forceOpen={searching}
               />
             </React.Fragment>
           ));
@@ -140,25 +185,29 @@ function PaletteSection({
   label,
   items,
   onAdd,
+  forceOpen = false,
 }: {
   label: string;
   items: ModuleDef[];
   onAdd: (module: ModuleDef) => void;
+  forceOpen?: boolean;
 }) {
   const [open, setOpen] = React.useState(false);
+  const isOpen = forceOpen || open;
   const empty = items.length === 0;
   return (
     <div>
       <button
         type="button"
-        aria-expanded={open}
+        aria-expanded={isOpen}
         onClick={() => setOpen((o) => !o)}
-        className="group flex w-full cursor-pointer items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none"
+        disabled={forceOpen}
+        className="group flex w-full cursor-pointer items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none disabled:cursor-default disabled:opacity-100"
       >
         <span>{label}</span>
         <motion.span
           aria-hidden
-          animate={{ rotate: open ? 180 : 0 }}
+          animate={{ rotate: isOpen ? 180 : 0 }}
           transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
           className="ml-auto flex"
         >
@@ -166,7 +215,7 @@ function PaletteSection({
         </motion.span>
       </button>
       <AnimatePresence initial={false}>
-        {open ? (
+        {isOpen ? (
           <motion.div
             key="body"
             initial={{ height: 0, opacity: 0 }}

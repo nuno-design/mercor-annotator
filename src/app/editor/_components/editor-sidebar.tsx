@@ -34,6 +34,8 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
+import { EditorDesignSwitcher } from "./editor-design-switcher";
+
 type Item = { icon: React.ComponentType<{ className?: string }>; label: string };
 
 const customer: Item[] = [
@@ -103,6 +105,9 @@ export function EditorSidebar(props: React.ComponentProps<typeof Sidebar>) {
             priority
           />
           <span className="text-base">Studio</span>
+        </div>
+        <div className="p-2 pb-0">
+          <EditorDesignSwitcher />
         </div>
       </SidebarHeader>
 

@@ -13,6 +13,7 @@ import {
   Info,
   LayoutTemplate,
   Pencil,
+  Plus,
   Trash2,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -29,15 +30,40 @@ import { cn } from "@/lib/utils";
 
 import { type ModuleDef, type ModuleKind } from "./modules";
 
-export type CanvasItem = ModuleDef & { key: string };
+export type LaneIndex = 0 | 1 | 2 | 3;
+
+export type CanvasItem = ModuleDef & {
+  key: string;
+  lane?: LaneIndex;
+  row?: LaneIndex;
+  sectionId?: string;
+};
 
 export type CanvasGroup = { kind: ModuleKind; items: CanvasItem[] };
 
+export type LaneConfig = {
+  index: LaneIndex;
+  row?: LaneIndex;
+  title: string;
+  onTitleChange: (title: string) => void;
+  fallback?: string;
+};
+
+export type CustomSection = {
+  id: string;
+  title: string;
+  items: CanvasItem[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onRename: (title: string) => void;
+  onDelete: () => void;
+};
+
 const groupLabels: Record<ModuleKind, string> = {
-  display: "Display",
-  input: "Input",
-  navigation: "Navigation",
-  grading: "Grading",
+  display: "Setup",
+  input: "Run",
+  navigation: "Prompt",
+  grading: "Grade",
 };
 
 export function EditorCanvas({
@@ -48,6 +74,12 @@ export function EditorCanvas({
   onDeselect,
   openKinds,
   onOpenChange,
+  lane,
+  flat = false,
+  flatItems,
+  customSections = [],
+  onAddSection,
+  compactEmpty = false,
 }: {
   groups: CanvasGroup[];
   selectedKey: string | null;
@@ -56,8 +88,25 @@ export function EditorCanvas({
   onDeselect: () => void;
   openKinds: Set<ModuleKind>;
   onOpenChange: (kind: ModuleKind, open: boolean) => void;
+  lane?: LaneConfig;
+  flat?: boolean;
+  flatItems?: CanvasItem[];
+  customSections?: CustomSection[];
+  onAddSection?: () => void;
+  compactEmpty?: boolean;
 }) {
-  const { setNodeRef } = useDroppable({ id: "canvas-root" });
+  const laneRow: LaneIndex = lane?.row ?? 0;
+  const droppableId = lane
+    ? `canvas-root-r${laneRow}-c${lane.index}`
+    : "canvas-root";
+  const { setNodeRef, isOver } = useDroppable({
+    id: droppableId,
+    data: lane
+      ? { source: "canvas-root", lane: lane.index, row: laneRow }
+      : { source: "canvas-root" },
+  });
+
+  const items = flatItems ?? [];
 
   return (
     <div
@@ -65,29 +114,57 @@ export function EditorCanvas({
       onClick={onDeselect}
       className="flex flex-1 flex-col overflow-hidden bg-muted"
     >
-      <div className="relative flex flex-1 flex-col overflow-y-auto px-6 pt-5 pb-12">
-        {groups.length === 0 ? (
-          <EmptyCanvas />
-        ) : (
+      {lane ? (
+        <LaneHeader
+          title={lane.title}
+          onTitleChange={lane.onTitleChange}
+          fallback={lane.fallback ?? `Column ${lane.index + 1}`}
+        />
+      ) : null}
+      <div className="relative flex flex-1 flex-col overflow-y-auto px-6 pt-4 pb-12">
+        {flat ? (
+          items.length === 0 && !onAddSection ? (
+            compactEmpty ? <CompactEmpty isOver={isOver} /> : <EmptyCanvas />
+          ) : (
+            <SortableContext
+              items={items.map((m) => m.key)}
+              strategy={verticalListSortingStrategy}
+            >
+              <FlatItemList
+                items={items}
+                selectedKey={selectedKey}
+                onSelect={onSelect}
+                onRemove={onRemove}
+              />
+            </SortableContext>
+          )
+        ) : groups.length === 0 && !onAddSection ? (
+          compactEmpty ? <CompactEmpty isOver={isOver} /> : <EmptyCanvas />
+        ) : groups.length === 0 ? null : (
           <SortableContext
-            items={groups.map((g) => `canvas-group-${g.kind}`)}
+            items={groups.map((g) =>
+              lane == null
+                ? `canvas-group-${g.kind}`
+                : `canvas-group-${g.kind}-r${laneRow}c${lane.index}`
+            )}
             strategy={verticalListSortingStrategy}
           >
-            <motion.div
-              variants={listStagger}
-              initial="hidden"
-              animate="show"
-              className="mx-auto flex w-full max-w-[760px] flex-col"
-            >
-              <AnimatePresence initial={false}>
+            <div className="mx-auto flex w-full max-w-[760px] flex-col">
+              <AnimatePresence>
                 {groups.map((group, i) => (
                   <motion.div
                     key={group.kind}
-                    variants={listItem}
+                    initial={{ opacity: 0, y: 1.5 }}
+                    animate={{ opacity: 1, y: 0 }}
                     exit={{
                       opacity: 0,
                       y: -2,
                       transition: { duration: 0.18 },
+                    }}
+                    transition={{
+                      duration: 0.32,
+                      delay: i * 0.04,
+                      ease: [0.22, 1, 0.36, 1],
                     }}
                     className={
                       i > 0 ? "mt-3 border-t border-border pt-3" : undefined
@@ -100,14 +177,449 @@ export function EditorCanvas({
                       onRemove={onRemove}
                       open={openKinds.has(group.kind)}
                       onOpenChange={(o) => onOpenChange(group.kind, o)}
+                      laneIndex={lane?.index}
+                      laneRow={lane ? laneRow : undefined}
                     />
                   </motion.div>
                 ))}
               </AnimatePresence>
-            </motion.div>
+            </div>
           </SortableContext>
         )}
+        {(customSections.length > 0 || onAddSection) && (
+          <div className="mx-auto flex w-full max-w-[760px] flex-col">
+            {customSections.map((s, i) => {
+              const showDivider =
+                i > 0 || groups.length > 0 || items.length > 0;
+              return (
+                <CustomSectionBlock
+                  key={s.id}
+                  section={s}
+                  selectedKey={selectedKey}
+                  onSelect={onSelect}
+                  onRemove={onRemove}
+                  showDivider={showDivider}
+                />
+              );
+            })}
+            {onAddSection ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAddSection();
+                }}
+                className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-transparent px-2.5 py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-primary hover:bg-background hover:text-foreground focus-visible:border-primary focus-visible:outline-none"
+              >
+                <Plus className="size-3.5" />
+                Add section
+              </button>
+            ) : null}
+          </div>
+        )}
       </div>
+    </div>
+  );
+}
+
+function CustomSectionBlock({
+  section,
+  selectedKey,
+  onSelect,
+  onRemove,
+  showDivider,
+}: {
+  section: CustomSection;
+  selectedKey: string | null;
+  onSelect: (key: string) => void;
+  onRemove: (key: string) => void;
+  showDivider: boolean;
+}) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: `custom-section-${section.id}`,
+    data: { source: "custom-section", sectionId: section.id },
+  });
+  const { active, over } = useDndContext();
+  const activeData = active?.data.current as
+    | { source: "palette"; module: ModuleDef }
+    | { source: "canvas"; item: CanvasItem }
+    | { source: "canvas-group" }
+    | undefined;
+  const overData = over?.data.current as
+    | { source: "palette" }
+    | { source: "canvas"; item: CanvasItem }
+    | { source: "canvas-group"; group: CanvasGroup }
+    | { source: "custom-section"; sectionId: string }
+    | undefined;
+  const dragActive =
+    activeData?.source === "palette" || activeData?.source === "canvas";
+  const dropIndicatorIdx = (() => {
+    if (!over || !activeData) return -1;
+    if (activeData.source !== "palette" && activeData.source !== "canvas") {
+      return -1;
+    }
+    if (overData?.source === "canvas") {
+      if (overData.item.sectionId !== section.id) return -1;
+      if (
+        activeData.source === "canvas" &&
+        activeData.item.key === over.id
+      ) {
+        return -1;
+      }
+      return section.items.findIndex((m) => m.key === over.id);
+    }
+    if (
+      overData?.source === "custom-section" &&
+      overData.sectionId === section.id
+    ) {
+      return section.items.length;
+    }
+    return -1;
+  })();
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={cn(
+        "px-0.5",
+        showDivider && "mt-3 border-t border-border pt-3"
+      )}
+    >
+      <CustomSectionHeader
+        section={section}
+        count={section.items.length}
+      />
+      <AnimatePresence initial={false}>
+        {section.open ? (
+          <BodyContainer>
+            {section.items.length === 0 ? (
+              <div
+                className={cn(
+                  "mt-2.5 mb-2 flex items-center justify-center rounded-lg border border-dashed border-border px-3 py-4 text-[11px] leading-snug transition-colors",
+                  dragActive && isOver
+                    ? "border-primary bg-primary/5 text-primary"
+                    : "text-muted-foreground/70"
+                )}
+              >
+                {dragActive ? "Drop to add" : "Drag modules here"}
+              </div>
+            ) : (
+              <SortableContext
+                items={section.items.map((m) => m.key)}
+                strategy={verticalListSortingStrategy}
+              >
+                <div className="flex flex-col gap-1.5 pt-2.5 pb-2">
+                  <AnimatePresence mode="popLayout">
+                    {section.items.flatMap((m, idx) => {
+                      const nodes: React.ReactNode[] = [];
+                      if (idx === dropIndicatorIdx) {
+                        nodes.push(
+                          <motion.div
+                            key={`drop-line-section-${section.id}`}
+                            layout
+                            aria-hidden
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.12 }}
+                            className="-my-[3.75px] h-[1.5px] rounded-full bg-primary"
+                          />
+                        );
+                      }
+                      nodes.push(
+                        <motion.div
+                          key={m.key}
+                          layout={active ? false : "position"}
+                          layoutDependency={section.items.length}
+                          initial={{ opacity: 0, y: 1.5 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0 }}
+                          transition={{
+                            layout: {
+                              type: "spring",
+                              stiffness: 520,
+                              damping: 44,
+                            },
+                            opacity: {
+                              duration: 0.32,
+                              delay: idx * 0.025,
+                              ease: [0.22, 1, 0.36, 1],
+                            },
+                            y: {
+                              duration: 0.32,
+                              delay: idx * 0.025,
+                              ease: [0.22, 1, 0.36, 1],
+                            },
+                          }}
+                        >
+                          <SortableCanvasCard
+                            item={m}
+                            selected={selectedKey === m.key}
+                            onSelect={() => onSelect(m.key)}
+                            onRemove={() => onRemove(m.key)}
+                          />
+                        </motion.div>
+                      );
+                      return nodes;
+                    })}
+                    {dropIndicatorIdx === section.items.length ? (
+                      <motion.div
+                        key={`drop-line-section-${section.id}-end`}
+                        layout
+                        aria-hidden
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.12 }}
+                        className="-my-[3.75px] h-[1.5px] rounded-full bg-primary"
+                      />
+                    ) : null}
+                  </AnimatePresence>
+                </div>
+              </SortableContext>
+            )}
+          </BodyContainer>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function CustomSectionHeader({
+  section,
+  count,
+}: {
+  section: CustomSection;
+  count: number;
+}) {
+  const [editing, setEditing] = React.useState(false);
+  const [draft, setDraft] = React.useState(section.title);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+
+  React.useEffect(() => {
+    setDraft(section.title);
+  }, [section.title]);
+
+  React.useEffect(() => {
+    if (editing) {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }
+  }, [editing]);
+
+  const commit = () => {
+    setEditing(false);
+    const next = draft.trim();
+    if (!next) {
+      setDraft(section.title);
+      return;
+    }
+    if (next !== section.title) section.onRename(next);
+  };
+
+  const cancel = () => {
+    setDraft(section.title);
+    setEditing(false);
+  };
+
+  return (
+    <div
+      role="button"
+      aria-expanded={section.open}
+      tabIndex={editing ? -1 : 0}
+      onClick={(e) => {
+        if (editing) return;
+        e.stopPropagation();
+        section.onOpenChange(!section.open);
+      }}
+      onKeyDown={(e) => {
+        if (editing) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          section.onOpenChange(!section.open);
+        }
+      }}
+      className="group flex cursor-pointer items-center gap-1.5 px-0.5 py-0.5 focus-visible:outline-none"
+    >
+      {editing ? (
+        <input
+          ref={inputRef}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === "Enter") {
+              e.preventDefault();
+              (e.currentTarget as HTMLInputElement).blur();
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              cancel();
+            }
+          }}
+          className="h-5 flex-1 rounded-sm bg-background px-1.5 text-[11px] font-medium tracking-wider uppercase text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        />
+      ) : (
+        <>
+          <span className="group/label flex items-center gap-1.5">
+            <h5
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+                setEditing(true);
+              }}
+              className="text-[11px] font-medium tracking-wider uppercase text-muted-foreground"
+            >
+              {section.title}
+            </h5>
+            <button
+              type="button"
+              aria-label={`Rename ${section.title}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setEditing(true);
+              }}
+              className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground/60 opacity-0 transition-all hover:bg-background hover:text-foreground group-hover/label:opacity-100 focus-visible:opacity-100 focus-visible:text-foreground focus-visible:outline-none"
+            >
+              <Pencil className="size-3" />
+            </button>
+          </span>
+          <button
+            type="button"
+            aria-label={`Delete ${section.title}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              section.onDelete();
+            }}
+            className="ml-auto flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground/60 opacity-0 transition-all hover:bg-background hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none"
+          >
+            <Trash2 className="size-3.5" />
+          </button>
+          <Badge
+            variant="outline"
+            className="h-5 min-w-5 overflow-hidden bg-background px-2 text-[10px] text-muted-foreground tabular-nums"
+          >
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span
+                key={count}
+                initial={{ y: 6, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: -6, opacity: 0 }}
+                transition={{
+                  type: "spring",
+                  stiffness: 420,
+                  damping: 30,
+                }}
+                className="block"
+              >
+                {count}
+              </motion.span>
+            </AnimatePresence>
+          </Badge>
+          <motion.span
+            animate={{ rotate: section.open ? 180 : 0 }}
+            transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
+            className="flex text-muted-foreground"
+          >
+            <ChevronDown className="size-3.5" />
+          </motion.span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function FlatItemList({
+  items,
+  selectedKey,
+  onSelect,
+  onRemove,
+}: {
+  items: CanvasItem[];
+  selectedKey: string | null;
+  onSelect: (key: string) => void;
+  onRemove: (key: string) => void;
+}) {
+  const { active, over } = useDndContext();
+  const activeData = active?.data.current as
+    | { source: "palette"; module: ModuleDef }
+    | { source: "canvas"; item: CanvasItem }
+    | { source: "canvas-group" }
+    | undefined;
+  const overData = over?.data.current as
+    | { source: "canvas"; item: CanvasItem }
+    | { source: "canvas-root" }
+    | { source: "palette" }
+    | undefined;
+
+  const dropIndicatorIdx = (() => {
+    if (!over || !activeData) return -1;
+    if (activeData.source !== "palette" && activeData.source !== "canvas") {
+      return -1;
+    }
+    if (overData?.source !== "canvas") return -1;
+    if (activeData.source === "canvas" && activeData.item.key === over.id) {
+      return -1;
+    }
+    return items.findIndex((m) => m.key === over.id);
+  })();
+
+  return (
+    <div className="mx-auto flex w-full max-w-[760px] flex-col gap-1.5">
+      <AnimatePresence mode="popLayout">
+        {items.flatMap((m, idx) => {
+          const nodes: React.ReactNode[] = [];
+          if (idx === dropIndicatorIdx) {
+            nodes.push(
+              <motion.div
+                key={`drop-line-flat-${idx}`}
+                layout
+                aria-hidden
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.12 }}
+                className="-my-[3.75px] h-[1.5px] rounded-full bg-primary"
+              />
+            );
+          }
+          nodes.push(
+            <motion.div
+              key={m.key}
+              layout={active ? false : "position"}
+              layoutDependency={items.length}
+              initial={{ opacity: 0, y: 1.5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{
+                layout: {
+                  type: "spring",
+                  stiffness: 520,
+                  damping: 44,
+                },
+                opacity: {
+                  duration: 0.32,
+                  delay: idx * 0.025,
+                  ease: [0.22, 1, 0.36, 1],
+                },
+                y: {
+                  duration: 0.32,
+                  delay: idx * 0.025,
+                  ease: [0.22, 1, 0.36, 1],
+                },
+              }}
+            >
+              <SortableCanvasCard
+                item={m}
+                selected={selectedKey === m.key}
+                onSelect={() => onSelect(m.key)}
+                onRemove={() => onRemove(m.key)}
+              />
+            </motion.div>
+          );
+          return nodes;
+        })}
+      </AnimatePresence>
     </div>
   );
 }
@@ -119,6 +631,8 @@ function SortableCanvasGroup({
   onRemove,
   open,
   onOpenChange,
+  laneIndex,
+  laneRow,
 }: {
   group: CanvasGroup;
   selectedKey: string | null;
@@ -126,7 +640,13 @@ function SortableCanvasGroup({
   onRemove: (key: string) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  laneIndex?: LaneIndex;
+  laneRow?: LaneIndex;
 }) {
+  const sortableId =
+    laneIndex == null
+      ? `canvas-group-${group.kind}`
+      : `canvas-group-${group.kind}-r${laneRow ?? 0}c${laneIndex}`;
   const {
     attributes,
     listeners,
@@ -136,8 +656,13 @@ function SortableCanvasGroup({
     transition,
     isDragging,
   } = useSortable({
-    id: `canvas-group-${group.kind}`,
-    data: { source: "canvas-group", group },
+    id: sortableId,
+    data: {
+      source: "canvas-group",
+      group,
+      lane: laneIndex,
+      row: laneRow,
+    },
   });
 
   return (
@@ -156,6 +681,8 @@ function SortableCanvasGroup({
         onRemove={onRemove}
         open={open}
         onOpenChange={onOpenChange}
+        laneIndex={laneIndex}
+        laneRow={laneRow}
         dragHandleRef={setActivatorNodeRef}
         dragHandleProps={{ ...attributes, ...listeners }}
       />
@@ -170,6 +697,8 @@ function CanvasGroupBody({
   onRemove,
   open,
   onOpenChange,
+  laneIndex,
+  laneRow,
   dragHandleRef,
   dragHandleProps,
 }: {
@@ -179,6 +708,8 @@ function CanvasGroupBody({
   onRemove: (key: string) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  laneIndex?: LaneIndex;
+  laneRow?: LaneIndex;
   dragHandleRef?: (el: HTMLElement | null) => void;
   dragHandleProps?: React.HTMLAttributes<HTMLButtonElement>;
 }) {
@@ -198,19 +729,33 @@ function CanvasGroupBody({
     | { source: "canvas-group"; group: CanvasGroup }
     | undefined;
   const dropIndicatorIdx = (() => {
-    if (!over || activeData?.source !== "palette") return -1;
-    if (
-      overData?.source === "canvas" &&
-      overData.item.kind === group.kind
-    ) {
+    if (!over || !activeData) return -1;
+    if (activeData.source !== "palette" && activeData.source !== "canvas") {
+      return -1;
+    }
+    if (overData?.source === "canvas") {
+      if (overData.item.kind !== group.kind) return -1;
+      if (laneIndex != null && (overData.item.lane ?? 0) !== laneIndex) {
+        return -1;
+      }
+      if (laneRow != null && (overData.item.row ?? 0) !== laneRow) {
+        return -1;
+      }
+      if (
+        activeData.source === "canvas" &&
+        activeData.item.key === over.id
+      ) {
+        return -1;
+      }
       return group.items.findIndex((m) => m.key === over.id);
     }
-    if (
-      overData?.source === "canvas-group" &&
-      overData.group.kind === group.kind &&
-      group.items.length === 0
-    ) {
-      return 0;
+    if (overData?.source === "canvas-group") {
+      if (overData.group.kind !== group.kind) return -1;
+      const groupLane = overData.group.items[0]?.lane ?? 0;
+      const groupRow = overData.group.items[0]?.row ?? 0;
+      if (laneIndex != null && groupLane !== laneIndex) return -1;
+      if (laneRow != null && groupRow !== laneRow) return -1;
+      if (group.items.length === 0) return 0;
     }
     return -1;
   })();
@@ -346,7 +891,7 @@ function CanvasGroupBody({
               strategy={verticalListSortingStrategy}
             >
               <div className="flex flex-col gap-1.5 pt-2.5 pb-2">
-                <AnimatePresence initial={false} mode="popLayout">
+                <AnimatePresence mode="popLayout">
                   {group.items.flatMap((m, idx) => {
                     const nodes: React.ReactNode[] = [];
                     if (idx === dropIndicatorIdx) {
@@ -368,21 +913,25 @@ function CanvasGroupBody({
                         key={m.key}
                         layout={active ? false : "position"}
                         layoutDependency={group.items.length}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1, scale: [1, 1.05, 1] }}
-                        exit={{ opacity: 0, scale: 0.94 }}
+                        initial={{ opacity: 0, y: 1.5 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
                         transition={{
                           layout: {
                             type: "spring",
                             stiffness: 520,
                             damping: 44,
                           },
-                          scale: {
-                            duration: 0.5,
-                            times: [0, 0.45, 1],
-                            ease: [0.32, 0.72, 0, 1],
+                          opacity: {
+                            duration: 0.32,
+                            delay: idx * 0.025,
+                            ease: [0.22, 1, 0.36, 1],
                           },
-                          opacity: { duration: 0.2 },
+                          y: {
+                            duration: 0.32,
+                            delay: idx * 0.025,
+                            ease: [0.22, 1, 0.36, 1],
+                          },
                         }}
                       >
                         <SortableCanvasCard
@@ -440,7 +989,7 @@ function BodyContainer({ children }: { children: React.ReactNode }) {
   );
 }
 
-function SortableCanvasCard({
+export function SortableCanvasCard({
   item,
   selected,
   onSelect,
@@ -587,6 +1136,91 @@ function CanvasCardBody({
   );
 }
 
+function LaneHeader({
+  title,
+  onTitleChange,
+  fallback,
+}: {
+  title: string;
+  onTitleChange: (t: string) => void;
+  fallback: string;
+}) {
+  const [editing, setEditing] = React.useState(false);
+  const [draft, setDraft] = React.useState(title);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+
+  React.useEffect(() => {
+    setDraft(title);
+  }, [title]);
+
+  React.useEffect(() => {
+    if (editing) {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }
+  }, [editing]);
+
+  const commit = () => {
+    setEditing(false);
+    const next = draft.trim();
+    if (!next) {
+      setDraft(title || fallback);
+      return;
+    }
+    if (next !== title) onTitleChange(next);
+  };
+
+  const cancel = () => {
+    setDraft(title || fallback);
+    setEditing(false);
+  };
+
+  return (
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className="group flex h-9 shrink-0 items-center gap-1.5 border-b bg-background px-4"
+    >
+      {editing ? (
+        <input
+          ref={inputRef}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === "Enter") {
+              e.preventDefault();
+              (e.currentTarget as HTMLInputElement).blur();
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              cancel();
+            }
+          }}
+          className="h-5 flex-1 rounded-sm bg-background px-1.5 text-[11px] font-medium tracking-wider uppercase text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        />
+      ) : (
+        <>
+          <h5
+            onDoubleClick={() => setEditing(true)}
+            className="text-[11px] font-medium tracking-wider uppercase text-muted-foreground"
+          >
+            {title || fallback}
+          </h5>
+          <button
+            type="button"
+            aria-label={`Rename ${title || fallback}`}
+            onClick={() => setEditing(true)}
+            className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground/60 opacity-0 transition-all hover:bg-muted hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100 focus-visible:text-foreground focus-visible:outline-none"
+          >
+            <Pencil className="size-3" />
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function CanvasCardPreview({ module: m }: { module: CanvasItem }) {
   return (
     <div className="mx-auto w-full max-w-[760px]">
@@ -597,6 +1231,30 @@ export function CanvasCardPreview({ module: m }: { module: CanvasItem }) {
         onRemove={() => {}}
         dragging
       />
+    </div>
+  );
+}
+
+function CompactEmpty({ isOver = false }: { isOver?: boolean }) {
+  const { active } = useDndContext();
+  const dragData = active?.data.current as
+    | { source: "palette" }
+    | { source: "canvas" }
+    | { source: "canvas-group" }
+    | undefined;
+  const dragActive =
+    dragData?.source === "palette" || dragData?.source === "canvas";
+  const highlight = dragActive && isOver;
+  return (
+    <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-4">
+      <p
+        className={cn(
+          "text-center text-xs text-muted-foreground transition-colors",
+          highlight && "text-primary"
+        )}
+      >
+        {highlight ? "Drop to place" : "Drag a module from the left"}
+      </p>
     </div>
   );
 }

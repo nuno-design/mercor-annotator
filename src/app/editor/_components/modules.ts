@@ -404,8 +404,8 @@ export const initialPlacedModuleIds: string[] = [
 ];
 
 export const kindLabel: Record<ModuleKind, string> = {
-  display: "DISPLAY",
-  input: "INPUT",
-  navigation: "NAVIGATION",
-  grading: "GRADING",
+  display: "Setup",
+  input: "Run",
+  navigation: "Prompt",
+  grading: "Grade",
 };
